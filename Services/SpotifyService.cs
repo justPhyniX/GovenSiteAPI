@@ -22,33 +22,46 @@ public class SpotifyService(HttpClient httpClient, IOptions<SpotifyConfiguration
                 };
             }
 
-            var url = $"{_spotifyConfig.BaseUrl}/artists/{artistId}/albums?limit=10"; // !!! not final - should get albums regardless of limit
             var token = await GetSpotifyTokenAsync();
-            var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.Add("Authorization", $"Bearer {token}");
+            var url = $"{_spotifyConfig.BaseUrl}/artists/{artistId}/albums?limit=10&include_groups=album,single,compilation,appears_on";
+            var allAlbums = new List<Album>();
 
-            var response = await _httpClient.SendAsync(request);
-            var content = await response.Content.ReadFromJsonAsync<ArtistDiscographyDto>();
-
-            if(content == null)
+            for(var i = 0; i<5; i++)
             {
-                return new ErrorDto
+                var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Add("Authorization", $"Bearer {token}");
+                
+                var response = await _httpClient.SendAsync(request);
+                var content = await response.Content.ReadFromJsonAsync<ArtistDiscographyDto>();
+
+                if(content == null)
                 {
-                    StatusCode = 500,
-                    ErrorMessage = "Failed to deserialize Spotify response."
-                };
+                    return new ErrorDto
+                    {
+                        StatusCode = 500,
+                        ErrorMessage = "Failed to deserialize Spotify response."
+                    };
+                }
+
+                if(content.Error != null)
+                {
+                    return new ErrorDto
+                    {
+                        StatusCode = (int)response.StatusCode,
+                        ErrorMessage = content.Error.ErrorMessage
+                    };
+                }
+
+                allAlbums.AddRange(content.Albums);
+                url = content.Next;
+
+                if(string.IsNullOrEmpty(url))
+                    break;
             }
 
-            if(content.Error != null)
-            {
-                return new ErrorDto
-                {
-                    StatusCode = (int)response.StatusCode,
-                    ErrorMessage = content.Error.ErrorMessage
-                };
-            }
+            allAlbums = [.. allAlbums.OrderByDescending(a => a.ReleaseDate)];
 
-            return content;
+            return allAlbums;
         }
         catch (Exception ex)
         {
