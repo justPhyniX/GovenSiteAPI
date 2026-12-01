@@ -8,6 +8,7 @@ public class ArtistDiscographyDto
     public int TotalAlbums { get; set; }
     [JsonPropertyName("items")]
     public List<Album> Albums { get; set; } = [];
+    public string? Next { get; set; }
 
 }
 
