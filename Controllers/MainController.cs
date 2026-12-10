@@ -6,9 +6,10 @@ namespace GovenSiteAPI.Controllers;
 
 [ApiController]
 [Route("api")]
-public class MainController(DataCache dataCache) : Controller
+public class MainController(DataCache dataCache, GuestbookCommentStore commentStore) : Controller
 {
     private readonly DataCache _cache = dataCache;
+    private readonly GuestbookCommentStore _commentStore = commentStore;
 
     [HttpGet(nameof(GetWeather))]
     public IActionResult GetWeather()
@@ -30,5 +31,33 @@ public class MainController(DataCache dataCache) : Controller
             return StatusCode(error.StatusCode, new { error.ErrorMessage });
 
         return Ok(response);
+    }
+
+    [HttpPost(nameof(PostComment))]
+    public async Task<IActionResult> PostComment([FromBody] GuestbookCommentRequest comment)
+    {
+        try
+        {
+            await _commentStore.AddAsync(comment);
+            return Ok(new { message = "Comment added successfully" });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
+    }
+
+    [HttpGet(nameof(GetComments))]
+    public async Task<IActionResult> GetComments()
+    {
+        try
+        {
+            var comments = await _commentStore.GetAllAsync();
+            return Ok(comments);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { error = ex.Message });
+        }
     }
 }
