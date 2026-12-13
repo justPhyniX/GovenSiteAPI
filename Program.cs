@@ -2,10 +2,28 @@ using System.Threading.RateLimiting;
 using GovenSiteAPI.Models;
 using GovenSiteAPI.Persistence;
 using GovenSiteAPI.Services;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var message = context.ModelState.Values
+            .SelectMany(value => value.Errors)
+            .Select(error => error.ErrorMessage)
+            .FirstOrDefault();
+
+        return new BadRequestObjectResult(new
+        {
+            error = message ?? "Invalid request"
+        });
+    };
+});
+
 builder.Services.AddMemoryCache();
 
 builder.Services.AddHttpClient<WeatherService>();
@@ -13,6 +31,8 @@ builder.Services.AddHttpClient<SpotifyService>();
 
 builder.Services.AddSingleton<DataCache>();
 builder.Services.AddHostedService<RefreshService>();
+
+builder.Services.AddSingleton<GuestbookCommentStore>();
 
 builder.Services.Configure<WeatherConfiguration>(
     builder.Configuration.GetSection("WeatherConfiguration"));
@@ -46,6 +66,9 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod()));
 
 var app = builder.Build();
+
+var guestbookStore = app.Services.GetRequiredService<GuestbookCommentStore>();
+await guestbookStore.InitializeAsync();
 
 if (!app.Environment.IsDevelopment())
 {
