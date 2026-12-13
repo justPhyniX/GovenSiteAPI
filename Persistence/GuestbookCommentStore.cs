@@ -30,7 +30,7 @@ public class GuestbookCommentStore(IConfiguration configuration)
 
     public async Task AddAsync(GuestbookCommentRequest request, CancellationToken cancellationToken = default)
     {
-        var createdAt = DateTime.UtcNow;
+        var createdAt = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd");
 
         try
         {
@@ -60,7 +60,7 @@ public class GuestbookCommentStore(IConfiguration configuration)
                     SELECT Id
                     FROM GuestbookComments
                     ORDER BY Id DESC
-                    LIMIT 20
+                    LIMIT 30
                 );
             """;
 
