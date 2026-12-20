@@ -39,6 +39,12 @@ builder.Services.Configure<WeatherConfiguration>(
 builder.Services.Configure<SpotifyConfiguration>(
     builder.Configuration.GetSection("SpotifyConfiguration"));
 
+var permitLimit = builder.Configuration.GetValue<int>("RateLimiting:PermitLimit");
+if (permitLimit <= 0)
+{
+    throw new InvalidOperationException("RateLimiting:PermitLimit must be greater than zero.");
+}
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -47,7 +53,7 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 60,
+                PermitLimit = permitLimit,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
